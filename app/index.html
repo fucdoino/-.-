@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Голос Пасеки — Цифровой секретарь пасеки</title>
+  <meta name="description" content="Голос Пасеки — полевой цифровой секретарь пчеловода для iPhone и ПК. Голосовой осмотр ульев, учёт маток, дневник работ и выгрузка ВетГИС («Хорриот»). ООО «Правильное Пчеловодство».">
+  <meta name="robots" content="noindex, nofollow">
+
+  <!-- iOS Web App / Home Screen Meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Голос Пасеки">
+  <meta name="theme-color" content="#FAF7F0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/app/icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/app/icons/icon-192.png">
+  <link rel="manifest" href="/app/manifest.webmanifest">
+  <link rel="stylesheet" href="/app/css/app.css">
+</head>
+<body>
+
+  <!-- Мягкая плашка установки на экран «Домой» для iOS Safari (можно закрыть) -->
+  <div id="iosInstallBanner" class="ios-install-banner hidden" role="region" aria-label="Установка на iPhone">
+    <div class="ios-install-banner__body">
+      <div class="ios-install-banner__title">📲 Установите «Голос Пасеки» на экран iPhone</div>
+      <div>Нажмите внизу Safari <b>«Поделиться» [↑]</b> → <b>«На экран Домой»</b> для работы на весь экран и надёжного офлайна в поле.</div>
+    </div>
+    <button type="button" id="closeIosBannerBtn" class="ios-install-banner__close" aria-label="Скрыть подсказку">✕</button>
+  </div>
+
+  <!-- Индикатор офлайн-режима и очереди неотправленных записей -->
+  <div id="netStatusStrip" class="net-strip hidden">
+    <span id="netStatusText">Нет связи: работаем из памяти устройства</span>
+    <button type="button" id="syncNowStripBtn" class="btn btn--sm btn--outline">Отправить сейчас</button>
+  </div>
+
+  <!-- Всплывающее уведомление -->
+  <div id="toastBox" class="toast-box hidden" role="status" aria-live="polite"></div>
+
+  <!-- ================= ЭКРАН АВТОРИЗАЦИИ ================= -->
+  <main id="authScreen" class="auth-wrap hidden">
+    <div class="auth-card">
+      <div class="brand-row">
+        <img src="/app/icons/icon-180.png" alt="Голос Пасеки" class="brand-icon">
+        <div>
+          <h1 class="brand-title">Голос Пасеки</h1>
+          <p class="brand-sub">Цифровой секретарь пасеки • v2.0.9</p>
+        </div>
+      </div>
+
+      <div id="authTabs" class="seg-control">
+        <button type="button" class="seg-btn active" data-auth-mode="login">Вход</button>
+        <button type="button" class="seg-btn" data-auth-mode="register">Регистрация</button>
+      </div>
+
+      <!-- Форма Входа / Регистрации -->
+      <form id="authForm">
+        <div class="field">
+          <label for="authEmail">Электронная почта (Email)</label>
+          <input id="authEmail" type="email" class="input" placeholder="paseka@yandex.ru" autocomplete="email" required>
+        </div>
+
+        <div class="field" id="authPasswordWrap">
+          <label for="authPassword">Пароль (не менее 6 символов)</label>
+          <input id="authPassword" type="password" class="input" placeholder="••••••" autocomplete="current-password" required>
+        </div>
+
+        <div class="field hidden" id="authNameWrap">
+          <label for="authName">Ваше имя (необязательно)</label>
+          <input id="authName" type="text" class="input" placeholder="Иван Петрович" autocomplete="name">
+        </div>
+
+        <div class="field hidden" id="authContactWrap">
+          <label for="authContact">Телефон или @Telegram для связи</label>
+          <input id="authContact" type="text" class="input" placeholder="+7 900 000-00-00 или @username" autocomplete="tel">
+        </div>
+
+        <button type="submit" id="authSubmitBtn" class="btn btn--primary btn--full">Войти на пасеку</button>
+      </form>
+
+      <!-- Форма восстановления пароля по коду из письма -->
+      <form id="resetForm" class="hidden">
+        <div class="field">
+          <label for="resetEmail">Ваш Email</label>
+          <input id="resetEmail" type="email" class="input" placeholder="paseka@yandex.ru" required>
+        </div>
+        <div id="resetStep2" class="hidden">
+          <div class="field">
+            <label for="resetOtp">6-значный код из письма</label>
+            <input id="resetOtp" type="text" inputmode="numeric" maxlength="6" class="input" placeholder="123456">
+          </div>
+          <div class="field">
+            <label for="resetNewPass">Новый пароль</label>
+            <input id="resetNewPass" type="password" class="input" placeholder="Не менее 6 символов">
+          </div>
+        </div>
+        <button type="submit" id="resetSubmitBtn" class="btn btn--primary btn--full">Получить код на почту</button>
+        <button type="button" id="backToLoginBtn" class="btn btn--subtle btn--full" style="margin-top:10px;">← Назад ко входу</button>
+      </form>
+
+      <div style="text-align:center; margin-top:12px;" id="forgotLinkWrap">
+        <button type="button" id="forgotPassBtn" style="background:none; border:none; color:var(--amber-700); font-weight:700; padding:8px;">
+          Забыли пароль? Восстановить по коду
+        </button>
+      </div>
+
+      <a href="https://t.me/Bee_Bishop" target="_blank" rel="noopener" class="tg-direct-link">
+        <span>✈️</span>
+        <span>Написать создателю напрямую в Telegram (@Bee_Bishop)</span>
+      </a>
+
+      <div style="text-align:center; font-size:12px; color:var(--ink-muted); margin-top:14px;">
+        ООО «Правильное Пчеловодство», г. Пермь • правильноепчеловодство.рф
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= ОСНОВНОЕ ПРИЛОЖЕНИЕ ================= -->
+  <div id="appShell" class="app-shell hidden">
+
+    <!-- Боковая навигация для ПК / широких планшетов -->
+    <aside class="sidebar">
+      <div class="brand-row" style="margin-bottom:8px;">
+        <img src="/app/icons/icon-180.png" alt="Голос Пасеки" class="brand-icon" style="width:44px; height:44px;">
+        <div>
+          <div style="font-weight:900; font-size:18px;">Голос Пасеки</div>
+          <div style="font-size:12px; color:var(--ink-muted); font-weight:700;" id="sidebarTariffBadge">Загрузка...</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Разделы">
+        <button type="button" class="sidebar-btn active" data-tab="voice">🎙 Голосовой секретарь</button>
+        <button type="button" class="sidebar-btn" data-tab="hives">🐝 Ульи и пасека</button>
+        <button type="button" class="sidebar-btn" data-tab="queens">👑 Матки и селекция</button>
+        <button type="button" class="sidebar-btn" data-tab="works">📋 Дневник работ</button>
+        <button type="button" class="sidebar-btn" data-tab="cabinet">⚙️ Тарифы и ВетГИС</button>
+      </nav>
+
+      <div style="border-top:1px solid var(--border-soft); padding-top:12px; font-size:12px; color:var(--ink-muted);">
+        <div id="sidebarUserEmail" style="font-weight:700; color:var(--ink-secondary); margin-bottom:8px; word-break:break-all;"></div>
+        <a href="https://t.me/Bee_Bishop" target="_blank" rel="noopener" class="btn btn--sm btn--subtle btn--full">✈️ Связь с создателем</a>
+      </div>
+    </aside>
+
+    <!-- Правая рабочая область -->
+    <div class="content-col">
+      <header class="topbar">
+        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+          <select id="apiarySelect" class="apiary-Select" aria-label="Выбор пасеки"></select>
+          <button type="button" id="newApiaryBtn" class="btn btn--sm btn--outline" title="Создать новый точок">+</button>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="pocketModeBtn" class="btn btn--sm btn--subtle" title="Не гасить экран в поле">🔒 В карман</button>
+          <button type="button" id="refreshAllBtn" class="btn btn--sm btn--outline" title="Синхронизировать с сервером">↻</button>
+        </div>
+      </header>
+
+      <main id="tabContainer" class="main-area"></main>
+    </div>
+
+    <!-- Нижняя панель навигации для iPhone -->
+    <nav class="bottom-nav" aria-label="Нижнее меню">
+      <button type="button" class="nav-item active" data-tab="voice">
+        <span class="nav-item__icon">🎙</span>
+        <span>Секретарь</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="hives">
+        <span class="nav-item__icon">🐝</span>
+        <span>Ульи</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="queens">
+        <span class="nav-item__icon">👑</span>
+        <span>Матки</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="works">
+        <span class="nav-item__icon">📋</span>
+        <span>Работы</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="cabinet">
+        <span class="nav-item__icon">⚙️</span>
+        <span>Кабинет</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Универсальное модальное окно -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modalSheet" class="modal-sheet"></div>
+  </div>
+
+  <!-- Шторка «Карманный замок» для работы в поле на iPhone (Wake Lock) -->
+  <div id="pocketCurtain" class="pocket-curtain hidden">
+    <div>
+      <div style="font-size:18px; font-weight:800; color:#FCD34D;">🔒 Режим «Свободные руки» (Экран защищён)</div>
+      <div style="font-size:14px; color:#A3A3A3; margin-top:6px;">
+        Экран затемнён от случайных нажатий, микрофон готов к работе. Не блокируйте iPhone боковой кнопкой.
+      </div>
+    </div>
+
+    <button type="button" id="pocketRecordBtn" class="pocket-mic-giant">
+      <span style="font-size:52px;" id="pocketMicIcon">🎙</span>
+      <span id="pocketMicLabel">НАЖАТЬ ДЛЯ ЗАПИСИ</span>
+      <span id="pocketTimer" style="font-size:16px; color:#FCD34D;"></span>
+    </button>
+
+    <div style="width:100%; max-width:340px;">
+      <div id="pocketLastStatus" style="font-size:14px; color:#D4D4D4; margin-bottom:16px; min-height:20px;"></div>
+      <button type="button" id="unlockPocketBtn" class="btn btn--outline btn--full" style="background:#1F1F1F; color:#FFF; border-color:#525252;">
+        🔓 Разблокировать экран (двойное нажатие)
+      </button>
+    </div>
+  </div>
+
+  <script src="/app/js/db.js"></script>
+  <script src="/app/js/api.js"></script>
+  <script src="/app/js/audio.js"></script>
+  <script src="/app/js/app.js"></script>
+</body>
+</html>

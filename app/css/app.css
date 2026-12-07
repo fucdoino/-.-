@@ -1,0 +1,829 @@
+/* ==========================================================================
+   ГОЛОС ПАСЕКИ — Сверхконтрастная полевая дизайн-система (iOS PWA + ПК)
+   Светлая тема для работы на солнце в перчатках. Без фиолетовых оттенков.
+   ========================================================================== */
+
+:root {
+  --bg-paper: #FAF7F0;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2ECE1;
+  --border-strong: #D8CFC0;
+  --border-soft: #E7E0D3;
+
+  --ink-primary: #171411;
+  --ink-secondary: #4A433B;
+  --ink-muted: #786F64;
+
+  --amber-600: #D97706;
+  --amber-700: #B45309;
+  --amber-100: #FEF3C7;
+  --amber-50: #FFFBEB;
+
+  --green-700: #15803D;
+  --green-100: #DCFCE7;
+
+  --warn-700: #B45309;
+  --warn-100: #FEF3C7;
+
+  --red-700: #BE123C;
+  --red-100: #FFE4E6;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+
+  --tap-min: 48px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+/* Prevent iOS Safari zoom on inputs (must be >= 16px) */
+input, select, textarea, button {
+  font-family: inherit;
+  font-size: 16px;
+}
+
+button {
+  cursor: pointer;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ── Мягкая плашка установки на экран «Домой» iOS ── */
+.ios-install-banner {
+  background: var(--ink-primary);
+  color: #FFFFFF;
+  padding: calc(10px + var(--safe-top)) 14px 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 2px solid var(--amber-600);
+}
+
+.ios-install-banner__body {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.ios-install-banner__title {
+  font-weight: 700;
+  color: #FCD34D;
+  margin-bottom: 3px;
+  font-size: 15px;
+}
+
+.ios-install-banner__close {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* ── Статус сети / офлайн-очереди ── */
+.net-strip {
+  background: var(--amber-100);
+  color: var(--ink-primary);
+  border-bottom: 1px solid #F59E0B;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.net-strip--offline {
+  background: #FFE4E6;
+  border-bottom-color: var(--red-700);
+  color: #881337;
+}
+
+/* ── ЭКРАН ВХОДА И РЕГИСТРАЦИИ ── */
+.auth-wrap {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: calc(20px + var(--safe-top)) 16px calc(24px + var(--safe-bottom));
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 24px 20px;
+  box-shadow: 0 8px 24px rgba(23, 20, 17, 0.06);
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.brand-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-strong);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.brand-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.brand-sub {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  margin: 2px 0 0;
+}
+
+/* ── Переключатель сегментов (Apple Segmented Control) ── */
+.seg-control {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  background: var(--bg-subtle);
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.seg-control--4 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+@media (min-width: 520px) {
+  .seg-control--4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.seg-btn {
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-weight: 700;
+  font-size: 15px;
+  border-radius: 9px;
+  padding: 8px 10px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.seg-btn.active {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow: 0 2px 6px rgba(23, 20, 17, 0.1);
+}
+
+/* ── Формы и кнопки под перчатки ── */
+.field {
+  margin-bottom: 14px;
+}
+
+.field label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  margin-bottom: 6px;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-weight: 500;
+}
+
+.input:focus {
+  outline: 2px solid var(--amber-600);
+  border-color: var(--amber-600);
+}
+
+textarea.input {
+  min-height: 92px;
+  resize: vertical;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap-min);
+  padding: 12px 18px;
+  border-radius: var(--radius-md);
+  font-weight: 800;
+  font-size: 16px;
+  border: 1.5px solid transparent;
+  text-decoration: none;
+  transition: transform 0.08s ease, background 0.15s ease;
+}
+
+.btn:active {
+  transform: scale(0.985);
+}
+
+.btn--full {
+  width: 100%;
+}
+
+.btn--primary {
+  background: var(--amber-600);
+  color: #FFFFFF;
+  border-color: var(--amber-700);
+}
+
+.btn--primary:hover {
+  background: var(--amber-700);
+}
+
+.btn--green {
+  background: var(--green-700);
+  color: #FFFFFF;
+  border-color: #166534;
+}
+
+.btn--outline {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+}
+
+.btn--subtle {
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+}
+
+.btn--danger {
+  background: var(--red-100);
+  color: var(--red-700);
+  border-color: #FDA4AF;
+}
+
+.btn--sm {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+.tg-direct-link {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: #EFF6FF;
+  border: 1.5px solid #BFDBFE;
+  color: #1E3A8A;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+/* ── ОСНОВНОЙ КАРКАС ПРИЛОЖЕНИЯ (Адаптивный iPhone / ПК) ── */
+.app-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar {
+  display: none;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(250, 247, 240, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1.5px solid var(--border-strong);
+  padding: calc(10px + var(--safe-top)) 14px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.apiary-Select {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface);
+  font-weight: 800;
+  color: var(--ink-primary);
+  max-width: 220px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.main-area {
+  flex: 1;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 14px 14px calc(98px + var(--safe-bottom));
+}
+
+/* Нижняя панель навигации на iPhone (под большой палец) */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  background: var(--bg-surface);
+  border-top: 1.5px solid var(--border-strong);
+  padding: 6px 6px calc(6px + var(--safe-bottom));
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.nav-item {
+  min-height: 52px;
+  border: none;
+  background: transparent;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 2px;
+}
+
+.nav-item__icon {
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.nav-item.active {
+  background: var(--amber-100);
+  color: var(--ink-primary);
+}
+
+/* ── ПК / Планшетный широкий режим (>= 900px) ── */
+@media (min-width: 900px) {
+  .app-shell {
+    flex-direction: row;
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    width: 264px;
+    flex-shrink: 0;
+    background: var(--bg-surface);
+    border-right: 1.5px solid var(--border-strong);
+    padding: 20px 14px;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+
+  .sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 18px;
+    flex: 1;
+  }
+
+  .sidebar-btn {
+    min-height: 48px;
+    border: 1.5px solid transparent;
+    background: transparent;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    text-align: left;
+  }
+
+  .sidebar-btn.active {
+    background: var(--amber-100);
+    border-color: #F59E0B;
+    color: var(--ink-primary);
+  }
+
+  .content-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .main-area {
+    padding: 22px 28px 40px;
+  }
+
+  .bottom-nav {
+    display: none;
+  }
+}
+
+/* ── КАРТОЧКИ, СЕТКИ, БЕЙДЖИ ── */
+.card {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.section-title {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+@media (min-width: 640px) {
+  .stats-row {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.stat-box {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.stat-box__val {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.stat-box__lbl {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  margin-top: 4px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  border: 1px solid transparent;
+}
+
+.badge--green {
+  background: var(--green-100);
+  color: var(--green-700);
+  border-color: #86EFAC;
+}
+
+.badge--amber {
+  background: var(--warn-100);
+  color: var(--warn-700);
+  border-color: #FCD34D;
+}
+
+.badge--red {
+  background: var(--red-100);
+  color: var(--red-700);
+  border-color: #FDA4AF;
+}
+
+.badge--neutral {
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  border-color: var(--border-strong);
+}
+
+/* ── ГОЛОСОВОЙ СЕКРЕТАРЬ (Крупная полевая кнопка) ── */
+.voice-hero {
+  text-align: center;
+  padding: 20px 14px;
+  background: linear-gradient(180deg, #FFFDF9 0%, #FFF7E6 100%);
+  border: 2px solid #F59E0B;
+}
+
+.mic-button {
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  border: 4px solid #FDE68A;
+  background: var(--amber-600);
+  color: #FFFFFF;
+  font-size: 46px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 26px rgba(217, 119, 6, 0.32);
+  margin: 10px auto 12px;
+  transition: transform 0.12s, background 0.15s;
+}
+
+.mic-button__lbl {
+  font-size: 13px;
+  font-weight: 800;
+  margin-top: 2px;
+  letter-spacing: 0.02em;
+}
+
+.mic-button.recording {
+  background: var(--red-700);
+  border-color: #FDA4AF;
+  box-shadow: 0 0 0 10px rgba(190, 18, 60, 0.16);
+  animation: pulse-rec 1.3s infinite;
+}
+
+@keyframes pulse-rec {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+.voice-timer {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--red-700);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 6px;
+}
+
+.voice-hint {
+  font-size: 14px;
+  color: var(--ink-secondary);
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.text-cmd-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* ── СЕТКА УЛЬЕВ И ФИЛЬТРЫ ── */
+.chips-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 12px;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.chip.active {
+  background: var(--ink-primary);
+  color: #FFFFFF;
+  border-color: var(--ink-primary);
+}
+
+.hives-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 600px) {
+  .hives-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .hives-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.hive-tile {
+  background: var(--bg-surface);
+  border: 2px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 14px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 108px;
+}
+
+.hive-tile--green { border-left: 7px solid var(--green-700); }
+.hive-tile--amber { border-left: 7px solid #D97706; background: #FFFDF7; }
+.hive-tile--red   { border-left: 7px solid var(--red-700); background: #FFF8F9; }
+
+.hive-tile__num {
+  font-size: 20px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hive-tile__meta {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+/* ── СПИСКИ ЗАПИСЕЙ, МАТОК, ЗАДАЧ ── */
+.list-item {
+  border: 1.5px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 10px;
+  background: var(--bg-surface);
+}
+
+.list-item__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+/* ── МОДАЛЬНЫЕ ОКНА ── */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(23, 20, 17, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+
+@media (min-width: 640px) {
+  .modal-backdrop {
+    align-items: center;
+    padding: 20px;
+  }
+}
+
+.modal-sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: var(--bg-surface);
+  border-radius: 22px 22px 0 0;
+  padding: 20px 18px calc(24px + var(--safe-bottom));
+  border-top: 2px solid var(--border-strong);
+}
+
+@media (min-width: 640px) {
+  .modal-sheet {
+    border-radius: 22px;
+    border: 2px solid var(--border-strong);
+    padding: 24px;
+  }
+}
+
+/* ── ШТОРКА «КАРМАННЫЙ ЗАМОК» (Wake Lock для поля на iPhone) ── */
+.pocket-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #0A0A0A;
+  color: #E5E5E5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(36px + var(--safe-top)) 24px calc(40px + var(--safe-bottom));
+  text-align: center;
+  user-select: none;
+}
+
+.pocket-mic-giant {
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  border: 4px solid #D97706;
+  background: #1C1917;
+  color: #FCD34D;
+  font-size: 22px;
+  font-weight: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pocket-mic-giant.recording {
+  background: #881337;
+  border-color: #FB7185;
+  color: #FFFFFF;
+}
+
+/* ── УВЕДОМЛЕНИЯ (Toast) ── */
+.toast-box {
+  position: fixed;
+  top: calc(14px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  background: var(--ink-primary);
+  color: #FFFFFF;
+  padding: 12px 18px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  max-width: calc(100vw - 28px);
+  text-align: center;
+}

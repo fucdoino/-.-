@@ -22,6 +22,9 @@
     subStatus: null,
     tariffs: [],
     team: null,
+    legalProfile: null,
+    karenciya: null,
+    hiveTagStats: null,
     isSyncing: false,
     pollingTimers: {},
     unlockTapTime: 0
@@ -445,6 +448,8 @@
     state.records = await ApiaryDB.getCache(prefix + 'records', []);
     state.subStatus = await ApiaryDB.getCache('subStatus', null);
     state.tariffs = await ApiaryDB.getCache('tariffs', []);
+    state.legalProfile = await ApiaryDB.getCache(prefix + 'legalProfile', null);
+    state.karenciya = await ApiaryDB.getCache(prefix + 'karenciya', null);
     state.pendingQueue = await ApiaryDB.listPendingRecords();
     renderApiarySelect();
     updateSidebarBadge();
@@ -495,13 +500,14 @@
     const apId = encodeURIComponent(state.activeApiaryId || 'default');
     const prefix = `ap_${state.activeApiaryId}_`;
 
-    const [hRes, qRes, bRes, iRes, tRes, rRes] = await Promise.allSettled([
+    const [hRes, qRes, bRes, iRes, tRes, rRes, lRes] = await Promise.allSettled([
       ApiaryAPI.request(`/apiaries/${apId}/hives`),
       ApiaryAPI.request(`/apiaries/${apId}/queens`),
       ApiaryAPI.request(`/apiaries/${apId}/batches`),
       ApiaryAPI.request(`/apiaries/${apId}/inspections`),
       ApiaryAPI.request(`/apiaries/${apId}/tasks`),
-      ApiaryAPI.request(`/apiaries/${apId}/records`)
+      ApiaryAPI.request(`/apiaries/${apId}/records`),
+      ApiaryAPI.request(`/apiaries/${apId}/legal-profile`)
     ]);
 
     if (hRes.status === 'fulfilled' && Array.isArray(hRes.value?.data)) {
@@ -527,6 +533,13 @@
     if (rRes.status === 'fulfilled' && Array.isArray(rRes.value?.data)) {
       state.records = rRes.value.data;
       await ApiaryDB.setCache(prefix + 'records', state.records);
+    }
+    if (lRes.status === 'fulfilled' && lRes.value?.data) {
+      state.legalProfile = lRes.value.data.legalProfile || null;
+      state.karenciya = lRes.value.data.karenciya || null;
+      state.hiveTagStats = lRes.value.data.hiveTagStats || null;
+      await ApiaryDB.setCache(prefix + 'legalProfile', state.legalProfile);
+      await ApiaryDB.setCache(prefix + 'karenciya', state.karenciya);
     }
 
     if (rerender) renderActiveTab();
@@ -1110,9 +1123,12 @@
         </div>
       </div>
 
-      <div class="card-header" style="margin-bottom:10px;">
+      <div class="card-header" style="margin-bottom:10px; gap:8px; flex-wrap:wrap;">
         <h2 class="section-title">Реестр ульев</h2>
-        <button type="button" id="addHivesModalBtn" class="btn btn--primary btn--sm">+ Добавить ульи</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="batchUnsmModalBtn" class="btn btn--outline btn--sm">🏷 Бирки RU2...</button>
+          <button type="button" id="addHivesModalBtn" class="btn btn--primary btn--sm">+ Добавить ульи</button>
+        </div>
       </div>
 
       <div class="chips-row">
@@ -1145,6 +1161,7 @@
     });
 
     document.getElementById('addHivesModalBtn').onclick = showAddHivesModal;
+    document.getElementById('batchUnsmModalBtn').onclick = showBatchUnsmModal;
     const emptyBtn = document.getElementById('emptyAddHivesBtn');
     if (emptyBtn) emptyBtn.onclick = showAddHivesModal;
 
@@ -1174,6 +1191,7 @@
           ${breedStr ? ` • ${esc(breedStr)}` : ''}
         </div>
         ${(h.color || h.locationNote) ? `<div style="font-size:12px; color:var(--ink-muted);">📍 ${esc([h.color, h.locationNote].filter(Boolean).join(' • '))}</div>` : ''}
+        ${h.unsmCode ? `<div class="unsm-pill">🏷 ${esc(h.unsmCode)}</div>` : ''}
         <div style="font-size:11px; color:var(--ink-muted); margin-top:auto;">
           Осмотр: ${h.lastInspectionDate ? fmtShortDate(h.lastInspectionDate) : 'нет'}
         </div>
@@ -1343,7 +1361,17 @@
             <input type="text" id="hmNote" class="input" value="${esc(hive.locationNote || '')}" placeholder="Ряд 1, у липы">
           </div>
         </div>
-        <button type="submit" class="btn btn--sm btn--subtle btn--full">Сохранить цвет и ориентир</button>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="field" style="margin-bottom:8px;">
+            <label>УНСМ Хорриот (RU2...)</label>
+            <input type="text" id="hmUnsm" class="input" value="${esc(hive.unsmCode || '')}" placeholder="RU20000001">
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Дата заселения / учёта</label>
+            <input type="date" id="hmPopDate" class="input" value="${esc(hive.populatedDate || '')}">
+          </div>
+        </div>
+        <button type="submit" class="btn btn--sm btn--subtle btn--full">Сохранить данные и УНСМ улья</button>
       </form>
 
       <div style="font-weight:800; font-size:16px; margin-bottom:8px;">Хронология осмотров (${hiveInspections.length})</div>
@@ -1368,19 +1396,36 @@
     document.getElementById('hiveMetaForm').onsubmit = async (e) => {
       e.preventDefault();
       try {
-        await ApiaryAPI.request('/master/execute', {
-          method: 'POST',
-          json: {
-            apiaryId: state.activeApiaryId || 'default',
-            commands: [{
-              action: 'UPDATE_HIVE_LANDMARK',
-              hiveNumber,
-              color: document.getElementById('hmColor').value.trim(),
-              locationNote: document.getElementById('hmNote').value.trim()
-            }]
-          }
-        });
-        showToast('Ориентир улья сохранён');
+        const apId = state.activeApiaryId || 'default';
+        const unsmVal = document.getElementById('hmUnsm').value.trim().toUpperCase();
+        const popDateVal = document.getElementById('hmPopDate').value.trim();
+        await Promise.all([
+          ApiaryAPI.request('/master/execute', {
+            method: 'POST',
+            json: {
+              apiaryId: apId,
+              commands: [{
+                action: 'UPDATE_HIVE_LANDMARK',
+                hiveNumber,
+                color: document.getElementById('hmColor').value.trim(),
+                locationNote: document.getElementById('hmNote').value.trim(),
+                unsmCode: unsmVal || null,
+                populatedDate: popDateVal || null
+              }]
+            }
+          }),
+          ApiaryAPI.request(`/apiaries/${encodeURIComponent(apId)}/hives-unsm`, {
+            method: 'PATCH',
+            json: {
+              items: [{
+                hiveNumber,
+                unsmCode: unsmVal || null,
+                populatedDate: popDateVal || null
+              }]
+            }
+          })
+        ]);
+        showToast('Данные и бирка УНСМ улья сохранены');
         closeModal();
         await loadApiaryData(true);
       } catch (err) {
@@ -1769,15 +1814,117 @@
         </div>
       </div>
 
-      <!-- Выгрузка документов Excel и ВетГИС («Хорриот») -->
+      <!-- Баннер каренции (сроки ожидания после ветобработки) -->
+      ${state.karenciya?.isHarvestBlocked ? `
+        <div class="karenciya-banner">
+          <div style="font-weight:900; font-size:15px; margin-bottom:4px;">⛔ Действует каренция: откачка товарного мёда ограничена до ${esc(fmtShortDate(state.karenciya.maxExpiresAt))}</div>
+          <div style="font-size:13px;">
+            ${state.karenciya.activeAlerts.slice(0, 4).map((a) => `
+              <div>• ${a.hiveNumber !== null ? `Улей №${esc(a.hiveNumber)}` : 'Пасека'}: <b>${esc(a.drugCategory)}</b> — осталось <b>${esc(a.daysRemaining)} дн.</b> (до ${esc(fmtShortDate(a.expiresAt))})</div>
+            `).join('')}
+          </div>
+        </div>
+      ` : `
+        <div class="karenciya-banner karenciya-banner--ok">
+          <div style="font-weight:800; font-size:14px;">✅ Каренция: активных ветограничений на откачку мёда не обнаружено</div>
+        </div>
+      `}
+
+      <!-- Юридический паспорт ВетИС («Цербер» / СББЖ / «Хорриот») -->
       <div class="card">
-        <h3 class="section-title" style="font-size:18px; margin-bottom:8px;">📊 Выгрузка ведомостей ВетГИС («Хорриот») и Excel</h3>
+        <div class="card-header" style="margin-bottom:6px;">
+          <div>
+            <h3 class="section-title" style="font-size:18px;">🏛 Юридический паспорт ВетИС («Цербер» и СББЖ)</h3>
+            <div style="font-size:12px; color:var(--ink-secondary); margin-top:2px;">
+              Ульев с биркой УНСМ: <b>${esc(state.hiveTagStats?.taggedHives ?? state.hives.filter((h) => h.unsmCode).length)} из ${esc(state.hives.length)}</b>
+            </div>
+          </div>
+          <span class="badge badge--green">Приказ №832</span>
+        </div>
+        <form id="legalProfileForm">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div class="field" style="margin-bottom:8px;">
+              <label>Форма хозяйствования</label>
+              <select id="lpForm" class="input">
+                ${['ЛПХ', 'КФХ', 'ИП', 'ООО', 'СПоК'].map((f) => `<option value="${f}" ${(state.legalProfile?.legalForm || '') === f ? 'selected' : ''}>${f}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label>Паспорт пасеки №</label>
+              <input type="text" id="lpPassportNo" class="input" value="${esc(state.legalProfile?.apiaryPassportNumber || '')}" placeholder="Напр. 59-04-2026">
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom:8px;">
+            <label>ИНН (для автопоиска в ВетИС «Цербер»)</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="text" id="lpInn" class="input" style="flex:1; min-width:150px;" value="${esc(state.legalProfile?.inn || '')}" placeholder="10 или 12 цифр ИНН">
+              <button type="button" id="cerberusLookupBtn" class="btn btn--outline btn--sm">🔍 Найти в Цербере</button>
+            </div>
+          </div>
+          <div id="cerberusLookupResult" style="margin-bottom:8px;"></div>
+
+          <div class="field" style="margin-bottom:8px;">
+            <label>Наименование ХС / ФИО владельца</label>
+            <input type="text" id="lpLegalName" class="input" value="${esc(state.legalProfile?.legalName || '')}" placeholder="КФХ Иванов И.И. / ООО ...">
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div class="field" style="margin-bottom:8px;">
+              <label>Площадка «Цербер» (RU...)</label>
+              <input type="text" id="lpCerberusNo" class="input" value="${esc(state.legalProfile?.cerberusNumber || '')}" placeholder="RU059:12345678">
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label>СББЖ (ветстанция)</label>
+              <input type="text" id="lpVetStation" class="input" value="${esc(state.legalProfile?.vetStationName || '')}" placeholder="ГБУВК СББЖ...">
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+            <div class="field" style="margin-bottom:8px;">
+              <label>КПП</label>
+              <input type="text" id="lpKpp" class="input" value="${esc(state.legalProfile?.kpp || '')}" placeholder="9 цифр">
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label>ОГРН / ОГРНИП</label>
+              <input type="text" id="lpOgrn" class="input" value="${esc(state.legalProfile?.ogrn || '')}" placeholder="13/15 цифр">
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label>ОКВЭД</label>
+              <input type="text" id="lpOkved" class="input" value="${esc(state.legalProfile?.okved || '01.49.1')}" placeholder="01.49.1">
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom:10px;">
+            <label>Адрес размещения пасеки</label>
+            <input type="text" id="lpAddress" class="input" value="${esc(state.legalProfile?.apiaryAddress || '')}" placeholder="Край / область, район, урочище...">
+          </div>
+          <input type="hidden" id="lpCerberusGuid" value="${esc(state.legalProfile?.cerberusGuid || '')}">
+
+          <button type="submit" class="btn btn--primary btn--full">Сохранить паспорт для СББЖ и 1С</button>
+        </form>
+      </div>
+
+      <!-- Выгрузка документов Excel, СББЖ/Регагро, 1С и бирки А4 -->
+      <div class="card">
+        <h3 class="section-title" style="font-size:18px; margin-bottom:8px;">📊 Отчёты СББЖ («Хорриот» / «Регагро»), 1С и бирки</h3>
         <p style="font-size:14px; color:var(--ink-secondary); margin:0 0 12px;">
-          Готовые таблицы формата <code>.xlsx</code> формируются на основе ваших голосовых осмотров для ветеринарной отчётности и архива пасеки.
+          Готовые ведомости в СББЖ / АС «Регагро», бухгалтерская выгрузка в <b>1С:КФХ / 1С:Бухгалтерия</b> и лист А4 с бирками <code>RU2...</code> на ульи.
         </p>
         <div style="display:grid; grid-template-columns:1fr; gap:10px;">
           <button type="button" id="downloadVetGisBtn" class="btn btn--green btn--full">
-            📗 Скачать ведомость ВетГИС («Хорриот») .xlsx
+            📗 Ведомость ВетГИС / СББЖ / АС «Регагро» (.xlsx, 3 листа)
+          </button>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" id="download1cXmlBtn" class="btn btn--outline btn--full">
+              📒 Выгрузка в 1С (.xml)
+            </button>
+            <button type="button" id="download1cCsvBtn" class="btn btn--outline btn--full">
+              📄 Таблица 1С / Excel (.csv)
+            </button>
+          </div>
+          <button type="button" id="printQrTagsBtn" class="btn btn--subtle btn--full">
+            🏷 Печать табличек на ульи А4 (УНСМ + QR, Приказ №832)
           </button>
           <button type="button" id="downloadHistoryBtn" class="btn btn--outline btn--full">
             📙 Скачать полную историю осмотров пасеки .xlsx
@@ -1857,8 +2004,104 @@
       </div>
     `;
 
+    document.getElementById('cerberusLookupBtn').onclick = async () => {
+      const inn = document.getElementById('lpInn').value.trim().replace(/\D/g, '');
+      if (inn.length !== 10 && inn.length !== 12) {
+        return showToast('Введите 10 или 12 цифр ИНН');
+      }
+      const btn = document.getElementById('cerberusLookupBtn');
+      const resBox = document.getElementById('cerberusLookupResult');
+      btn.disabled = true;
+      btn.textContent = 'Ищу в ВетИС...';
+      try {
+        const res = await ApiaryAPI.request('/vetis/cerberus/lookup-inn', {
+          method: 'POST',
+          json: { inn }
+        });
+        const data = res?.data || {};
+        if (!data.found || !data.businessEntity) {
+          resBox.innerHTML = `<div style="font-size:13px; color:var(--red-700);">ХС с ИНН ${esc(inn)} в реестре «Цербер» не найден.</div>`;
+        } else {
+          const be = data.businessEntity;
+          document.getElementById('lpLegalName').value = be.fullName || be.name || be.fio || '';
+          if (be.kpp) document.getElementById('lpKpp').value = be.kpp;
+          if (be.ogrn) document.getElementById('lpOgrn').value = be.ogrn;
+          if (be.juridicalAddress && !document.getElementById('lpAddress').value) {
+            document.getElementById('lpAddress').value = be.juridicalAddress;
+          }
+          if (Array.isArray(data.locations) && data.locations.length > 0) {
+            resBox.innerHTML = `
+              <div style="font-size:12px; font-weight:800; color:var(--green-700); margin-top:4px;">
+                Найдено: ${esc(be.name || be.fullName)} • Выберите площадку:
+              </div>
+              ${data.locations.map((loc, idx) => `
+                <button type="button" class="cerberus-loc-btn" data-pick-loc="${idx}">
+                  <b>${esc(loc.ruNumber || 'Без номера RU')}</b> — ${esc(loc.name || 'Площадка')}<br>
+                  <span style="color:var(--ink-muted); font-size:12px;">${esc(loc.addressView || '')}</span>
+                </button>
+              `).join('')}
+            `;
+            resBox.querySelectorAll('[data-pick-loc]').forEach((locBtn) => {
+              locBtn.onclick = () => {
+                const picked = data.locations[parseInt(locBtn.dataset.pickLoc, 10)];
+                if (!picked) return;
+                document.getElementById('lpCerberusNo').value = picked.ruNumber || '';
+                document.getElementById('lpCerberusGuid').value = picked.guid || '';
+                if (picked.addressView) document.getElementById('lpAddress').value = picked.addressView;
+                showToast(`Площадка ${picked.ruNumber || ''} подставлена`);
+              };
+            });
+          } else {
+            resBox.innerHTML = `<div style="font-size:13px; color:var(--amber-700);">ХС найден: <b>${esc(be.name || be.fullName)}</b>, но площадки RU... в «Цербере» пока не привязаны — укажите номер площадки вручную из письма СББЖ.</div>`;
+          }
+        }
+      } catch (err) {
+        resBox.innerHTML = `<div style="font-size:13px; color:var(--red-700);">${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔍 Найти в Цербере';
+      }
+    };
+
+    document.getElementById('legalProfileForm').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const apId = state.activeApiaryId || 'default';
+        const payload = {
+          legalForm: document.getElementById('lpForm').value,
+          apiaryPassportNumber: document.getElementById('lpPassportNo').value.trim(),
+          inn: document.getElementById('lpInn').value.trim(),
+          legalName: document.getElementById('lpLegalName').value.trim(),
+          cerberusNumber: document.getElementById('lpCerberusNo').value.trim().toUpperCase(),
+          cerberusGuid: document.getElementById('lpCerberusGuid').value.trim(),
+          vetStationName: document.getElementById('lpVetStation').value.trim(),
+          kpp: document.getElementById('lpKpp').value.trim(),
+          ogrn: document.getElementById('lpOgrn').value.trim(),
+          okved: document.getElementById('lpOkved').value.trim(),
+          apiaryAddress: document.getElementById('lpAddress').value.trim()
+        };
+        const res = await ApiaryAPI.request(`/apiaries/${encodeURIComponent(apId)}/legal-profile`, {
+          method: 'PUT',
+          json: payload
+        });
+        state.legalProfile = res?.data || payload;
+        await ApiaryDB.setCache(`ap_${apId}_legalProfile`, state.legalProfile);
+        showToast('Юридический паспорт сохранён');
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
     document.getElementById('downloadVetGisBtn').onclick = () =>
-      downloadExcel(`/apiaries/${encodeURIComponent(state.activeApiaryId || 'default')}/export-vetgis`, `vetgis_horriot_${state.activeApiaryId || 'apiary'}.xlsx`);
+      downloadExcel(`/apiaries/${encodeURIComponent(state.activeApiaryId || 'default')}/export-vetgis`, `vetgis_sbbj_regagro_${state.activeApiaryId || 'apiary'}.xlsx`);
+
+    document.getElementById('download1cXmlBtn').onclick = () =>
+      downloadExcel(`/apiaries/${encodeURIComponent(state.activeApiaryId || 'default')}/export-1c?format=xml`, `export_1c_${state.activeApiaryId || 'apiary'}.xml`);
+
+    document.getElementById('download1cCsvBtn').onclick = () =>
+      downloadExcel(`/apiaries/${encodeURIComponent(state.activeApiaryId || 'default')}/export-1c?format=csv`, `export_1c_${state.activeApiaryId || 'apiary'}.csv`);
+
+    document.getElementById('printQrTagsBtn').onclick = openPrintableTagsSheet;
 
     document.getElementById('downloadHistoryBtn').onclick = () =>
       downloadExcel(`/apiaries/${encodeURIComponent(state.activeApiaryId || 'default')}/export`, `apiary_history_${state.activeApiaryId || 'apiary'}.xlsx`);
@@ -1929,10 +2172,318 @@
     document.getElementById('logoutAppBtn').onclick = handleLogout;
   }
 
+  function showBatchUnsmModal() {
+    const firstHive = state.hives[0]?.hiveNumber || 1;
+    const lastHive = state.hives[state.hives.length - 1]?.hiveNumber || Math.max(firstHive, state.hives.length || 10);
+    const today = new Date().toISOString().slice(0, 10);
+
+    openModal(`
+      <div class="card-header">
+        <h3 class="section-title">🏷 Пакетная привязка УНСМ (Хорриот)</h3>
+        <button type="button" class="btn btn--sm btn--subtle" id="closeUnsmModalX">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--ink-secondary); margin:0 0 12px;">
+        Присвойте серию номеров <code>RU2...</code> (из ведомости СББЖ / АС «Регагро») сразу диапазону ульев.
+      </p>
+      <form id="batchUnsmForm">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="field">
+            <label>Ульи с №</label>
+            <input type="number" id="buFrom" class="input" min="1" value="${esc(firstHive)}" required>
+          </div>
+          <div class="field">
+            <label>По №</label>
+            <input type="number" id="buTo" class="input" min="1" value="${esc(lastHive)}" required>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1.2fr 1fr 0.8fr; gap:8px;">
+          <div class="field">
+            <label>Префикс УНСМ</label>
+            <input type="text" id="buPrefix" class="input" value="RU2" required>
+          </div>
+          <div class="field">
+            <label>Старт номера</label>
+            <input type="number" id="buSeq" class="input" min="1" value="1" required>
+          </div>
+          <div class="field">
+            <label>Знаков</label>
+            <input type="number" id="buPad" class="input" min="4" max="14" value="7" required>
+          </div>
+        </div>
+        <div class="field">
+          <label>Дата заселения / постановки на учёт</label>
+          <input type="date" id="buPopDate" class="input" value="${today}">
+        </div>
+        <div id="buPreview" style="font-size:12px; color:var(--ink-muted); margin-bottom:12px;"></div>
+        <button type="submit" class="btn btn--primary btn--full">Сохранить бирки УНСМ</button>
+      </form>
+    `);
+
+    const updatePreview = () => {
+      const f = parseInt(document.getElementById('buFrom').value, 10) || 1;
+      const t = parseInt(document.getElementById('buTo').value, 10) || f;
+      const p = (document.getElementById('buPrefix').value || 'RU2').trim().toUpperCase();
+      const s = parseInt(document.getElementById('buSeq').value, 10) || 1;
+      const pad = Math.min(Math.max(parseInt(document.getElementById('buPad').value, 10) || 7, 4), 14);
+      const c1 = `${p}${String(s).padStart(pad, '0')}`;
+      const c2 = `${p}${String(s + Math.max(0, t - f)).padStart(pad, '0')}`;
+      document.getElementById('buPreview').innerHTML = `Пример: Улей №${f} → <b>${esc(c1)}</b> … Улей №${t} → <b>${esc(c2)}</b>`;
+    };
+    ['buFrom', 'buTo', 'buPrefix', 'buSeq', 'buPad'].forEach((id) => {
+      document.getElementById(id).oninput = updatePreview;
+    });
+    updatePreview();
+
+    document.getElementById('closeUnsmModalX').onclick = closeModal;
+    document.getElementById('batchUnsmForm').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const apId = state.activeApiaryId || 'default';
+        const res = await ApiaryAPI.request(`/apiaries/${encodeURIComponent(apId)}/hives-unsm`, {
+          method: 'PATCH',
+          json: {
+            startNumber: parseInt(document.getElementById('buFrom').value, 10),
+            endNumber: parseInt(document.getElementById('buTo').value, 10),
+            prefix: document.getElementById('buPrefix').value.trim().toUpperCase(),
+            startSequence: parseInt(document.getElementById('buSeq').value, 10),
+            padLength: parseInt(document.getElementById('buPad').value, 10),
+            populatedDate: document.getElementById('buPopDate').value || null
+          }
+        });
+        showToast(`Привязано УНСМ: ${res?.data?.updatedCount ?? 0} ульев`);
+        closeModal();
+        await loadApiaryData(true);
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+  }
+
+  // Минимальный автономный генератор QR (Byte mode, ECC-L, версии 1..4) — работает без CDN и интернета
+  function buildQrSvg(text, sizePx = 88) {
+    const bytes = Array.from(new TextEncoder().encode(String(text || 'RU2'))).slice(0, 78);
+    const specs = [
+      { v: 1, sz: 21, dc: 19, ec: 7 },
+      { v: 2, sz: 25, dc: 34, ec: 10 },
+      { v: 3, sz: 29, dc: 55, ec: 15 },
+      { v: 4, sz: 33, dc: 80, ec: 20 }
+    ];
+    const spec = specs.find((s) => bytes.length + 2 <= s.dc) || specs[specs.length - 1];
+    const maxData = spec.dc - 2;
+    const payload = bytes.slice(0, maxData);
+
+    const bits = [];
+    const pushBits = (val, len) => {
+      for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+    };
+    pushBits(0b0100, 4); // Byte mode
+    pushBits(payload.length, 8);
+    payload.forEach((b) => pushBits(b, 8));
+    const maxBits = spec.dc * 8;
+    pushBits(0, Math.min(4, maxBits - bits.length));
+    while (bits.length % 8 !== 0) bits.push(0);
+    const pads = [0xec, 0x11];
+    let padIdx = 0;
+    while (bits.length < maxBits) {
+      pushBits(pads[padIdx % 2], 8);
+      padIdx++;
+    }
+
+    const dataCodewords = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let b = 0;
+      for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+      dataCodewords.push(b);
+    }
+
+    const exp = new Uint8Array(512);
+    const log = new Uint8Array(256);
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      exp[i] = x;
+      log[x] = i;
+      x <<= 1;
+      if (x & 0x100) x ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+    const gfMul = (a, b) => (a === 0 || b === 0 ? 0 : exp[log[a] + log[b]]);
+
+    let gen = [1];
+    for (let i = 0; i < spec.ec; i++) {
+      const next = new Array(gen.length + 1).fill(0);
+      const factor = exp[i];
+      for (let j = 0; j < gen.length; j++) {
+        next[j] ^= gen[j];
+        next[j + 1] ^= gfMul(gen[j], factor);
+      }
+      gen = next;
+    }
+
+    const msg = dataCodewords.concat(new Array(spec.ec).fill(0));
+    for (let i = 0; i < dataCodewords.length; i++) {
+      const coef = msg[i];
+      if (coef !== 0) {
+        for (let j = 0; j < gen.length; j++) {
+          msg[i + j] ^= gfMul(gen[j], coef);
+        }
+      }
+    }
+    const allCodewords = dataCodewords.concat(msg.slice(dataCodewords.length));
+    const totalBits = [];
+    allCodewords.forEach((cw) => {
+      for (let i = 7; i >= 0; i--) totalBits.push((cw >> i) & 1);
+    });
+
+    const N = spec.sz;
+    const mat = Array.from({ length: N }, () => new Array(N).fill(-1));
+    const isFunc = Array.from({ length: N }, () => new Array(N).fill(false));
+    const setMod = (r, c, val, fn = true) => {
+      if (r < 0 || c < 0 || r >= N || c >= N) return;
+      mat[r][c] = val ? 1 : 0;
+      if (fn) isFunc[r][c] = true;
+    };
+
+    const drawFinder = (r0, c0) => {
+      for (let r = -1; r <= 7; r++) {
+        for (let c = -1; c <= 7; c++) {
+          const rr = r0 + r, cc = c0 + c;
+          if (rr < 0 || cc < 0 || rr >= N || cc >= N) continue;
+          const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+          const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
+          const inCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+          setMod(rr, cc, inBox && (onBorder || inCore), true);
+        }
+      }
+    };
+    drawFinder(0, 0);
+    drawFinder(0, N - 7);
+    drawFinder(N - 7, 0);
+
+    if (spec.v >= 2) {
+      const ac = N - 7;
+      for (let r = -2; r <= 2; r++) {
+        for (let c = -2; c <= 2; c++) {
+          setMod(ac + r, ac + c, Math.max(Math.abs(r), Math.abs(c)) !== 1, true);
+        }
+      }
+    }
+    for (let i = 8; i < N - 8; i++) {
+      setMod(6, i, i % 2 === 0, true);
+      setMod(i, 6, i % 2 === 0, true);
+    }
+    setMod(N - 8, 8, 1, true);
+    for (let i = 0; i < 9; i++) {
+      if (i !== 6) {
+        isFunc[8][i] = true;
+        isFunc[i][8] = true;
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      isFunc[8][N - 1 - i] = true;
+      isFunc[N - 1 - i][8] = true;
+    }
+
+    let bIdx = 0;
+    let up = true;
+    for (let col = N - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      for (let step = 0; step < N; step++) {
+        const r = up ? N - 1 - step : step;
+        for (let dx = 0; dx < 2; dx++) {
+          const c = col - dx;
+          if (!isFunc[r][c]) {
+            const bit = bIdx < totalBits.length ? totalBits[bIdx++] : 0;
+            const masked = ((r + c) % 2 === 0) ? (bit ^ 1) : bit; // Mask 0
+            setMod(r, c, masked, false);
+          }
+        }
+      }
+      up = !up;
+    }
+
+    // Format info for ECC-L (01) + Mask 0 (000) -> 01000 XOR 10101 = 111011111000100 (0x77C4)
+    const fmtBits = [1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0];
+    const coords1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    const coords2 = [[N-1,8],[N-2,8],[N-3,8],[N-4,8],[N-5,8],[N-6,8],[N-7,8],[8,N-8],[8,N-7],[8,N-6],[8,N-5],[8,N-4],[8,N-3],[8,N-2],[8,N-1]];
+    fmtBits.forEach((b, idx) => {
+      setMod(coords1[idx][0], coords1[idx][1], b, true);
+      setMod(coords2[idx][0], coords2[idx][1], b, true);
+    });
+
+    let rects = '';
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (mat[r][c] === 1) rects += `<rect x="${c + 2}" y="${r + 2}" width="1" height="1"/>`;
+      }
+    }
+    const vb = N + 4;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 ${vb} ${vb}" shape-rendering="crispEdges"><rect width="${vb}" height="${vb}" fill="#FFFFFF"/><g fill="#111827">${rects}</g></svg>`;
+  }
+
+  function openPrintableTagsSheet() {
+    if (!state.hives.length) {
+      return showToast('На пасеке пока нет ульев для печати табличек');
+    }
+    const lp = state.legalProfile || {};
+    const apName = lp.legalName || lp.apiaryName || 'Пасека';
+    const cerb = lp.cerberusNumber || 'Площадка не указана';
+    const cardsHtml = state.hives.map((h) => {
+      const code = h.unsmCode || `УЛЕЙ-${h.hiveNumber}`;
+      const qrText = `${code}|#${h.hiveNumber}|${cerb}`;
+      return `
+        <div class="tag-card">
+          <div class="tag-info">
+            <div class="tag-org">${esc(apName)}</div>
+            <div class="tag-hive">УЛЕЙ №${esc(h.hiveNumber)}</div>
+            <div class="tag-unsm">${esc(code)}</div>
+            <div class="tag-meta">Цербер: ${esc(cerb)}</div>
+          </div>
+          <div class="tag-qr">${buildQrSvg(qrText, 82)}</div>
+        </div>
+      `;
+    }).join('');
+
+    const htmlDoc = `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Бирки ульев А4 — Приказ №832</title><style>
+      body{font-family:Arial,sans-serif;margin:12mm;color:#111827;}
+      .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #cbd5e1;}
+      .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8mm;}
+      .tag-card{border:1.5px solid #111827;border-radius:6px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;page-break-inside:avoid;}
+      .tag-org{font-size:10px;color:#475569;font-weight:700;}
+      .tag-hive{font-size:22px;font-weight:900;margin:2px 0;}
+      .tag-unsm{font-size:13px;font-weight:800;font-family:monospace;background:#f1f5f9;padding:2px 6px;border-radius:4px;display:inline-block;}
+      .tag-meta{font-size:10px;color:#334155;margin-top:4px;}
+      @media print{.toolbar{display:none;} body{margin:8mm;}}
+    </style></head><body>
+      <div class="toolbar">
+        <b>Маркировка ульев (Приказ Минсельхоза №832) • ${esc(apName)}</b>
+        <button onclick="window.print()" style="padding:8px 14px;font-weight:700;cursor:pointer;">🖨 Печать А4</button>
+      </div>
+      <div class="grid">${cardsHtml}</div>
+    </body></html>`;
+
+    const win = window.open('', '_blank');
+    if (win) {
+      win.document.open();
+      win.document.write(htmlDoc);
+      win.document.close();
+    } else {
+      openModal(`
+        <div class="card-header">
+          <h3 class="section-title">🏷 Таблички ульев (${state.hives.length})</h3>
+          <button type="button" class="btn btn--sm btn--subtle" id="closePrintModal">✕</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr; gap:8px; max-height:60vh; overflow:auto;">
+          ${cardsHtml}
+        </div>
+      `);
+      document.getElementById('closePrintModal').onclick = closeModal;
+    }
+  }
+
   async function downloadExcel(apiPath, fileName) {
-    if (!navigator.onLine) return showToast('Для формирования Excel-ведомости требуется интернет');
+    if (!navigator.onLine) return showToast('Для формирования выгрузки требуется интернет');
     try {
-      showToast('Формирую Excel-файл...');
+      showToast('Формирую файл...');
       const blob = await ApiaryAPI.request(apiPath, { expectBlob: true });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

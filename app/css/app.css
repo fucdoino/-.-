@@ -827,3 +827,49 @@ textarea.input {
   max-width: calc(100vw - 28px);
   text-align: center;
 }
+
+.unsm-pill {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #DCFCE7;
+  color: #166534;
+  border: 1px solid #86EFAC;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.karenciya-banner {
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border: 1.5px solid #DC2626;
+  background: #FEF2F2;
+  color: #7F1D1D;
+}
+
+.karenciya-banner--ok {
+  border-color: #16A34A;
+  background: #F0FDF4;
+  color: #14532D;
+}
+
+.cerberus-loc-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  margin-top: 6px;
+  border-radius: 12px;
+  border: 1.5px solid #D97706;
+  background: #FFFBEB;
+  color: var(--ink-primary);
+  font-size: 13px;
+  cursor: pointer;
+}

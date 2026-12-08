@@ -30,7 +30,7 @@
     return {
       isIOS,
       isStandalone,
-      appVersion: isIOS ? '2.0.9-iOS-PWA' : '2.0.9-Web',
+      appVersion: isIOS ? '2.1.0-iOS-PWA' : '2.1.0-Web',
       deviceModel
     };
   }

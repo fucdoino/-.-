@@ -35,10 +35,10 @@
           "@id": "https://правильноепчеловодство.рф/#app",
           "name": "Голос Пасеки",
           "alternateName": ["Цифровой секретарь пасеки", "Apiary Voice", "Правильное Пчеловодство"],
-          "operatingSystem": "Android",
+          "operatingSystem": "Android, iOS, Windows, macOS (Web)",
           "applicationCategory": "BusinessApplication",
           "applicationSubCategory": "Пчеловодство, Сельское хозяйство",
-          "description": "Умный цифровой секретарь и голосовой журнал для пчеловода. Голосовой учет у открытого улья в режиме «Свободные руки», биологический таймлайн развития расплода, календарь матковода и 100% офлайн работа.",
+          "description": "Цифровой секретарь пасеки и голосовой журнал пчеловода: осмотры у открытого улья на Android, iPhone и ПК, сверка с ВетИС «Цербер» по ИНН, бирки УНСМ (RU2...) с QR-кодами по Приказу №832, контроль каренции, ведомость СББЖ/Регагро и выгрузка в 1С:КФХ.",
           "softwareVersion": "2.1.0",
           "offers": {
             "@type": "Offer",
@@ -188,6 +188,7 @@
                 <a href="#business-value" class="hover:text-amber-400 transition-colors">Пасека как бизнес</a>
                 <a href="#screenshots" class="hover:text-amber-400 transition-colors">Интерфейс</a>
                 <a href="#planning" class="hover:text-amber-400 transition-colors">Справочник и погода</a>
+                <a href="#vetis-1c" class="hover:text-amber-400 transition-colors">ВетИС и 1С</a>
                 <a href="#pricing" class="hover:text-amber-400 transition-colors">Тарифы</a>
                 <a href="#reviews" class="hover:text-amber-400 transition-colors">Отзывы</a>
             </nav>
@@ -257,7 +258,7 @@
                         <span>🍏 Открыть на iPhone / ПК</span>
                     </a>
                 </div>
-                <p class="text-xs text-slate-400 mb-10">2 недели бесплатного полноценного тестирования на вашей пасеке</p>
+                <p class="text-xs text-slate-400 mb-10">Тариф «Любитель» (до 10 ульев) — 0 ₽ навсегда без карты • Android, iPhone и ПК</p>
 
                 <!-- Trust Badges -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto text-left">
@@ -560,6 +561,79 @@
         </div>
     </section>
 
+    <!-- VETIS, SBBJ, HORRIOT, 1C & IOS WEB SECTION -->
+    <section id="vetis-1c" class="py-20 border-t border-slate-900 bg-slate-950/60">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-12">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-4">
+                    <span>🏛 Новое в версии 2.1.0 • ВетИС и Бухгалтерия</span>
+                </div>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-white mb-4">
+                    Госотчётность ВетИС («Цербер» / «Хорриот» / СББЖ), бирки №832 и 1С:КФХ
+                </h2>
+                <p class="text-slate-400 text-base">
+                    Всё, что нужно перед визитом к районному ветеринару и для бухгалтерии хозяйства, собирается автоматически из ваших голосовых осмотров.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/40 transition-colors">
+                    <div class="text-2xl mb-3">🏛</div>
+                    <h3 class="text-base font-bold text-white mb-2">Сверка с ВетИС «Цербер»</h3>
+                    <p class="text-slate-400 text-xs leading-relaxed">
+                        Введите ИНН хозяйства — программа сама подтянет официальные реквизиты и номера площадок <code class="text-emerald-400">RU...</code> напрямую из базы Россельхознадзора.
+                    </p>
+                </div>
+
+                <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 hover:border-amber-500/40 transition-colors">
+                    <div class="text-2xl mb-3">🏷</div>
+                    <h3 class="text-base font-bold text-white mb-2">Бирки RU2... и печать А4 (№832)</h3>
+                    <p class="text-slate-400 text-xs leading-relaxed">
+                        Пакетная привязка номеров УНСМ всей пасеке за минуту и готовый лист А4 с табличками, номерами ульев и QR-кодами для печати и ламинации.
+                    </p>
+                </div>
+
+                <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/40 transition-colors">
+                    <div class="text-2xl mb-3">📗</div>
+                    <h3 class="text-base font-bold text-white mb-2">Отчёт СББЖ и контроль каренции</h3>
+                    <p class="text-slate-400 text-xs leading-relaxed">
+                        3-листовый Excel в формате АС «Регагро» для ветврача и автоконтроль сроков ожидания после лекарств (Бипин — 30 дн., полоски — 21 дн., кислоты — 10 дн.).
+                    </p>
+                </div>
+
+                <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 hover:border-amber-500/40 transition-colors">
+                    <div class="text-2xl mb-3">📒</div>
+                    <h3 class="text-base font-bold text-white mb-2">Выгрузка в 1С:КФХ и Бухгалтерию</h3>
+                    <p class="text-slate-400 text-xs leading-relaxed">
+                        Готовые файлы <code class="text-amber-400">.xml</code> (EnterpriseData 1.8) и <code class="text-amber-400">.csv</code> с поголовьем пчелосемей, списанными материалами и оценкой мёда.
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="p-6 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="text-sm font-extrabold text-white mb-1">🍏 Работает на iPhone и компьютере</div>
+                        <p class="text-xs text-slate-400 leading-relaxed">Откройте веб-кабинет в Safari или браузере ПК — общая база с Android, голосовой ввод и офлайн-очередь.</p>
+                    </div>
+                    <a href="/app/" class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs whitespace-nowrap transition-all">
+                        Открыть /app/ ›
+                    </a>
+                </div>
+
+                <div class="p-6 rounded-2xl bg-slate-900/90 border border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="text-sm font-extrabold text-white mb-1">🧪 Параллельный тест живого диалога (v2.4.0-beta)</div>
+                        <p class="text-xs text-slate-400 leading-relaxed">Знакомство с секретарём без анкет. Ставится рядом с основным приложением в изолированную песочницу и не затрагивает ваши рабочие данные.</p>
+                    </div>
+                    <a href="https://api.xn--80aeaajeaw1actmdbcbhk7au1hze.xn--p1ai/downloads/apiary-voice-beta.apk" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-400 font-extrabold text-xs whitespace-nowrap transition-all">
+                        Скачать тест APK
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- REVIEWS SECTION (REAL SIMPLE RUSSIAN NAMES) -->
     <section id="reviews" class="py-20 border-t border-slate-900">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -568,11 +642,11 @@
                     Что говорят пчеловоды-практики
                 </h2>
                 <p class="text-slate-400 text-base">
-                    Опыт участников нашего сообщества на реальных пасеках.
+                    Опыт участников нашего сообщества на реальных пасеках и отзывы в RuStore.
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-col justify-between">
                     <p class="text-slate-300 text-sm leading-relaxed mb-6 italic">
                         «Когда у тебя десятки ульев, надиктовать голосом прямо во время работы — единственный способ не потерять инфу к вечеру. Все осмотры обработаны чётко, телефон чистый.»
@@ -614,6 +688,21 @@
                         <div>
                             <div class="text-white font-semibold text-sm">Михаил</div>
                             <div class="text-slate-500 text-xs">Товарная пасека</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 rounded-2xl bg-slate-900/60 border border-emerald-500/30 flex flex-col justify-between">
+                    <p class="text-slate-300 text-sm leading-relaxed mb-6 italic">
+                        «Отличное приложение для работы на пасеке, учёта проводимых работ, встроенных напоминалок о необходимых действиях. Рекомендую к установке!»
+                    </p>
+                    <div class="flex items-center space-x-3 pt-4 border-t border-slate-800/80">
+                        <div class="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center text-sm">
+                            А
+                        </div>
+                        <div>
+                            <div class="text-white font-semibold text-sm">Алексей <span class="text-amber-400 text-xs">★★★★★</span></div>
+                            <div class="text-slate-500 text-xs">Отзыв в RuStore, дек 2026</div>
                         </div>
                     </div>
                 </div>
@@ -694,9 +783,9 @@
                         <div class="text-3xl font-black text-amber-400 mb-1">4 990 ₽ <span class="text-xs font-normal text-slate-400">/ сезон</span></div>
                         <p class="text-xs text-emerald-400 font-semibold mb-6">Доступ сразу и до 01.02.2028 + ВетГИС включён</p>
                         <ul class="space-y-2.5 text-sm text-slate-200 mb-6">
-                            <li class="flex items-start space-x-2"><span class="text-emerald-400 font-bold">✓</span><span>До <b>150 пчелосемей</b> и кочевых точков</span></li>
-                            <li class="flex items-start space-x-2"><span class="text-emerald-400 font-bold">✓</span><span><b>Безлимит ведомостей ВетГИС («Хорриот»)</b> в Excel</span></li>
-                            <li class="flex items-start space-x-2"><span class="text-emerald-400 font-bold">✓</span><span><b>Команда до 2 чел.</b> (Бригадир + Помощник)</span></li>
+                            <li class="flex items-start space-x-2"><span class="text-emerald-400 font-bold">✓</span><span>До <b>150 пчелосемей</b> и кочевых точков (Android + iPhone + ПК)</span></li>
+                            <li class="flex items-start space-x-2"><span class="text-emerald-400 font-bold">✓</span><span><b>ВетИС «Цербер» по ИНН, бирки RU2... с QR, 3-листовая СББЖ/Регагро и 1С</b></span></li>
+                            <li class="flex items-start space-x-2"><span class="text-emerald-400 font-bold">✓</span><span><b>Команда до 2 чел.</b> (Бригадир + Помощник) и контроль каренции</span></li>
                             <li class="flex items-start space-x-2"><span class="text-emerald-400 font-bold">✓</span><span>Полный учёт ветпрепаратов, кормов и откачки</span></li>
                         </ul>
                     </div>
@@ -719,7 +808,7 @@
                             <li class="flex items-start space-x-2"><span class="text-emerald-400 font-bold">✓</span><span>До <b>400 семей</b> и нуклеусного парка</span></li>
                             <li class="flex items-start space-x-2"><span class="text-emerald-400 font-bold">✓</span><span><b>Племенное ядро F0/F1</b>, графики прививок и дочки</span></li>
                             <li class="flex items-start space-x-2"><span class="text-emerald-400 font-bold">✓</span><span>Индекс 5 селекционных признаков и паспорта маток</span></li>
-                            <li class="flex items-start space-x-2"><span class="text-emerald-400 font-bold">✓</span><span><b>Безлимит ВетГИС («Хорриот»)</b> включён</span></li>
+                            <li class="flex items-start space-x-2"><span class="text-emerald-400 font-bold">✓</span><span><b>Безлимит ВетГИС («Цербер» / СББЖ), каренция и 1С</b> включены</span></li>
                         </ul>
                     </div>
                     <div class="space-y-2">
@@ -744,7 +833,7 @@
                         Тариф «Кооператив 400+» — <span class="text-amber-400">45 000 ₽ / сезон</span>
                     </h3>
                     <p class="text-sm text-slate-300 leading-relaxed">
-                        Неограниченное число пчелосемей и пасек, командный доступ до <b>15+ сотрудников</b> (с возможностью индивидуального расширения), полный модуль селекции и безлимитная выгрузка ведомостей ВетГИС («Хорриот»). Официальный договор, оплата по счёту от <b>ООО «Правильное Пчеловодство»</b> (подходит для отчётности по грантам «Агростартап» и субсидиям КФХ).
+                        Неограниченное число пчелосемей и пасек, командный доступ до <b>15+ сотрудников</b> (Android, iPhone и ПК), полный модуль селекции, безлимит ВетГИС («Цербер» / СББЖ / «Регагро»), печать QR-бирок и выгрузка в <b>1С:КФХ</b>. Официальный договор, оплата по счёту от <b>ООО «Правильное Пчеловодство»</b> (подходит для отчётности по грантам «Агростартап» и субсидиям КФХ).
                     </p>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3 w-full lg:w-auto shrink-0">
@@ -788,6 +877,20 @@
                         Алгоритм фильтрации вырезает посторонний гул и шум ветра, концентрируясь на вашем голосе. Телефон спокойно лежит в нагрудном кармане или на крышке соседнего улья.
                     </p>
                 </div>
+
+                <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800">
+                    <h3 class="text-base font-bold text-white mb-2">Работает ли «Голос Пасеки» на iPhone и компьютере?</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Да! Откройте <a href="/app/" class="text-amber-400 underline">правильноепчеловодство.рф/app/</a> в Safari на iPhone (нажмите «Поделиться → На экран Домой») или в любом браузере на ПК. Все пасеки, ульи, осмотры, бирки RU2... и выгрузки в СББЖ/1С синхронизируются с Android автоматически.
+                    </p>
+                </div>
+
+                <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800">
+                    <h3 class="text-base font-bold text-white mb-2">Нужно ли самому регистрироваться в «Меркурии» и «Хорриоте»?</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Нет. В «Цербер», «Хорриот» и «Меркурий» вашу пасеку вносит ветврач районной СББЖ. А «Голос Пасеки» позволяет найти свою площадку по ИНН в 1 клик, промаркировать ульи кодами RU2... с печатью QR-табличек и выгрузить готовый 3-листовой отчёт для ветеринара.
+                    </p>
+                </div>
             </div>
         </div>
     </section>
@@ -827,8 +930,11 @@
                     <span class="text-[10px] text-amber-400">До 10 ульев — 0 ₽ навсегда</span>
                 </div>
             </div>
-            <div class="flex items-center space-x-2">
-                <a href="https://www.rustore.ru/catalog/app/com.apiaryvoice" target="_blank" rel="noopener" onclick="if(typeof ym!=='undefined'){ym(107034465, 'reachGoal', 'click_rustore');}" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all shadow-md shadow-blue-600/30 flex items-center space-x-1">
+            <div class="flex items-center space-x-1.5">
+                <a href="/app/" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition-all">
+                    <span>iPhone</span>
+                </a>
+                <a href="https://www.rustore.ru/catalog/app/com.apiaryvoice" target="_blank" rel="noopener" onclick="if(typeof ym!=='undefined'){ym(107034465, 'reachGoal', 'click_rustore');}" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all shadow-md shadow-blue-600/30 flex items-center space-x-1">
                     <span>RuStore</span>
                 </a>
                 <a href="https://api.xn--80aeaajeaw1actmdbcbhk7au1hze.xn--p1ai/downloads/apiary-voice-latest.apk" onclick="if(typeof ym!=='undefined'){ym(107034465, 'reachGoal', 'click_apk');}" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all shadow-md shadow-amber-500/20 flex items-center space-x-1">

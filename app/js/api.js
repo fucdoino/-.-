@@ -10,6 +10,32 @@
   const STORAGE_UID = 'av_user_uid';
   const STORAGE_APIARY = 'av_active_apiary';
 
+  // Fallback-хранилище в памяти на случай блокировки localStorage в WebView (MAX / Telegram)
+  const memoryStore = {};
+
+  function safeGet(key) {
+    try {
+      const val = localStorage.getItem(key);
+      if (val !== null && val !== undefined) return val;
+    } catch (_) {}
+    return memoryStore[key] || '';
+  }
+
+  function safeSet(key, val) {
+    memoryStore[key] = val || '';
+    try {
+      if (val) localStorage.setItem(key, val);
+      else localStorage.removeItem(key);
+    } catch (_) {}
+  }
+
+  function safeRemove(key) {
+    delete memoryStore[key];
+    try {
+      localStorage.removeItem(key);
+    } catch (_) {}
+  }
+
   function detectPlatformMeta() {
     const ua = navigator.userAgent || '';
     const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -37,37 +63,25 @@
 
   function getSession() {
     return {
-      token: localStorage.getItem(STORAGE_TOKEN) || '',
-      email: localStorage.getItem(STORAGE_EMAIL) || '',
-      uid: localStorage.getItem(STORAGE_UID) || '',
-      apiaryId: localStorage.getItem(STORAGE_APIARY) || ''
+      token: safeGet(STORAGE_TOKEN),
+      email: safeGet(STORAGE_EMAIL),
+      uid: safeGet(STORAGE_UID),
+      apiaryId: safeGet(STORAGE_APIARY)
     };
   }
 
   function saveSession({ token, email, uid, apiaryId }) {
-    if (token !== undefined) {
-      if (token) localStorage.setItem(STORAGE_TOKEN, token);
-      else localStorage.removeItem(STORAGE_TOKEN);
-    }
-    if (email !== undefined) {
-      if (email) localStorage.setItem(STORAGE_EMAIL, email);
-      else localStorage.removeItem(STORAGE_EMAIL);
-    }
-    if (uid !== undefined) {
-      if (uid) localStorage.setItem(STORAGE_UID, uid);
-      else localStorage.removeItem(STORAGE_UID);
-    }
-    if (apiaryId !== undefined) {
-      if (apiaryId) localStorage.setItem(STORAGE_APIARY, apiaryId);
-      else localStorage.removeItem(STORAGE_APIARY);
-    }
+    if (token !== undefined) safeSet(STORAGE_TOKEN, token);
+    if (email !== undefined) safeSet(STORAGE_EMAIL, email);
+    if (uid !== undefined) safeSet(STORAGE_UID, uid);
+    if (apiaryId !== undefined) safeSet(STORAGE_APIARY, apiaryId);
   }
 
   function clearSession() {
-    localStorage.removeItem(STORAGE_TOKEN);
-    localStorage.removeItem(STORAGE_EMAIL);
-    localStorage.removeItem(STORAGE_UID);
-    localStorage.removeItem(STORAGE_APIARY);
+    safeRemove(STORAGE_TOKEN);
+    safeRemove(STORAGE_EMAIL);
+    safeRemove(STORAGE_UID);
+    safeRemove(STORAGE_APIARY);
   }
 
   async function tryRefreshToken() {

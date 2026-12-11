@@ -249,17 +249,19 @@
     const submitBtn = document.getElementById('authSubmitBtn');
     const forgotWrap = document.getElementById('forgotLinkWrap');
 
+    function applyAuthMode(mode) {
+      authMode = mode;
+      authTabs.forEach((b) => b.classList.toggle('active', b.dataset.authMode === mode));
+      authForm.classList.remove('hidden');
+      resetForm.classList.add('hidden');
+      forgotWrap.classList.toggle('hidden', authMode !== 'login');
+      nameWrap.classList.toggle('hidden', authMode !== 'register');
+      contactWrap.classList.toggle('hidden', authMode !== 'register');
+      submitBtn.textContent = authMode === 'login' ? 'Войти на пасеку' : 'Создать пасеку бесплатно';
+    }
+
     authTabs.forEach((btn) => {
-      btn.onclick = () => {
-        authMode = btn.dataset.authMode;
-        authTabs.forEach((b) => b.classList.toggle('active', b === btn));
-        authForm.classList.remove('hidden');
-        resetForm.classList.add('hidden');
-        forgotWrap.classList.toggle('hidden', authMode !== 'login');
-        nameWrap.classList.toggle('hidden', authMode !== 'register');
-        contactWrap.classList.toggle('hidden', authMode !== 'register');
-        submitBtn.textContent = authMode === 'login' ? 'Войти на пасеку' : 'Создать пасеку бесплатно';
-      };
+      btn.onclick = () => applyAuthMode(btn.dataset.authMode);
     });
 
     authForm.onsubmit = async (e) => {
@@ -272,6 +274,7 @@
       submitBtn.disabled = true;
       const prevTxt = submitBtn.textContent;
       submitBtn.textContent = 'Подключение...';
+      let switchedToLogin = false;
 
       try {
         const endpoint = authMode === 'login' ? '/auth/login' : '/auth/register';
@@ -286,13 +289,25 @@
           uid: data.uid,
           apiaryId: data.apiaryId || ''
         });
-        showToast(authMode === 'login' ? 'С возвращением на пасеку!' : 'Пасека успешно создана!');
+        showToast(
+          (authMode === 'login' || data.existingAccountLoggedIn)
+            ? 'С возвращением на пасеку!'
+            : 'Пасека успешно создана!'
+        );
         await enterApp();
       } catch (err) {
-        showToast(err.message || 'Ошибка авторизации');
+        if (authMode === 'register' && err.status === 409) {
+          applyAuthMode('login');
+          switchedToLogin = true;
+          showToast('Аккаунт с этим email уже создан — введите пароль для входа или восстановите его', 4500);
+        } else {
+          showToast(err.message || 'Ошибка авторизации');
+        }
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = prevTxt;
+        if (!switchedToLogin) {
+          submitBtn.textContent = authMode === 'login' ? 'Войти на пасеку' : 'Создать пасеку бесплатно';
+        }
       }
     };
 

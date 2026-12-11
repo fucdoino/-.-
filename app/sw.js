@@ -1,4 +1,4 @@
-const CACHE_NAME = 'apiary-voice-pwa-v210-1';
+const CACHE_NAME = 'apiary-voice-pwa-v210-2';
 const APP_SHELL = [
   '/app/',
   '/app/index.html',
